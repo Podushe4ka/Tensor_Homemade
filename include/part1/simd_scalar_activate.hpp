@@ -2,7 +2,9 @@
 #define SIMD_SCALAR_ACTIVATE_HPP_
 
 #include <cmath>
+#include <hwy/highway.h>
 
+namespace hn = hwy::HWY_NAMESPACE;
 template<typename T>
 T relu_scalar(T x) {
   return x > T(0) ? x : T(0);
