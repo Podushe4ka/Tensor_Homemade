@@ -10,3 +10,10 @@ enable_testing()
 
 add_subdirectory(tests/part1)
 add_subdirectory(benchmarks/part1)
+
+add_subdirectory(tests/part2)
+add_subdirectory(benchmarks/part2)
+
+add_subdirectory(tests/part3)
+add_subdirectory(benchmarks/part3)
+
