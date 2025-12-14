@@ -3,9 +3,9 @@
 
 #include <numeric>
 #include <vector>
-#include "../part1/simd_scalar_activate.hpp"
-#include "../part1/simd_scalar_operations.hpp"
-#include "../part1/simd_scalar_reduction.hpp"
+#include "simd_scalar_activate.hpp"
+#include "simd_scalar_operations.hpp"
+#include "simd_scalar_reduction.hpp"
 #include "GPU_Solver.hpp"
 
 namespace MyTensor {
@@ -92,6 +92,11 @@ public:
     }
 
     [[nodiscard]] T &at(const std::vector<size_t> &indices) {
+        if (on_gpu_) {
+            solver_->queue.enqueueReadBuffer(
+                gpu_data_, CL_TRUE, 0, sizeof(T) * data_.size(), data_.data()
+            );
+        }
         size_t offset = 0;
         for (size_t i = 0; i < indices.size(); ++i) {
             offset += indices[i] * strides_[i];
@@ -100,6 +105,11 @@ public:
     }
 
     [[nodiscard]] const T &at(const std::vector<size_t> &indices) const {
+        if (on_gpu_) {
+            solver_->queue.enqueueReadBuffer(
+                gpu_data_, CL_TRUE, 0, sizeof(T) * data_.size(), data_.data()
+            );
+        }
         size_t offset = 0;
         for (size_t i = 0; i < indices.size(); ++i) {
             offset += indices[i] * strides_[i];

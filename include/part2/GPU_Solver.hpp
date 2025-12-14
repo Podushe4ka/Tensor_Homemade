@@ -1,7 +1,8 @@
 #ifndef GPU_SOLVER_HPP_
 #define GPU_SOLVER_HPP_
 #include <CL/opencl.hpp>
-
+#include <iostream>
+#include <string>
 template <typename T>
 std::string get_arith_kernels() {
     if constexpr (std::is_same_v<T, float>) {
