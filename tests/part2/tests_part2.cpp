@@ -191,3 +191,158 @@ TEST(TensorExtendedTest, GpuDifferentShapesAndTypes) {
     EXPECT_EQ(z({2}), 10);
 }
 
+TEST(TensorGradTest, CpuSubBackward) {
+    using MyTensor::Tensor;
+    using MyTensor::DEVICE;
+
+    Tensor<float> a({2}, {3, 5}, DEVICE::CPU, true);
+    Tensor<float> b({2}, {1, 2}, DEVICE::CPU, true);
+
+    auto c = a - b;
+    c.backward();
+
+    auto ga = a.grad();
+    auto gb = b.grad();
+
+    EXPECT_FLOAT_EQ(ga({0}), 1.0f);
+    EXPECT_FLOAT_EQ(ga({1}), 1.0f);
+
+    EXPECT_FLOAT_EQ(gb({0}), -1.0f);
+    EXPECT_FLOAT_EQ(gb({1}), -1.0f);
+}
+
+TEST(TensorGradTest, CpuAddBackward) {
+    using MyTensor::Tensor;
+    using MyTensor::DEVICE;
+
+    Tensor<float> a({3}, {1, 2, 3}, DEVICE::CPU, true);
+    Tensor<float> b({3}, {4, 5, 6}, DEVICE::CPU, true);
+
+    auto c = a + b;
+    c.backward();
+
+    auto ga = a.grad();
+    auto gb = b.grad();
+
+    EXPECT_FLOAT_EQ(ga({0}), 1.0f);
+    EXPECT_FLOAT_EQ(ga({1}), 1.0f);
+    EXPECT_FLOAT_EQ(ga({2}), 1.0f);
+
+    EXPECT_FLOAT_EQ(gb({0}), 1.0f);
+    EXPECT_FLOAT_EQ(gb({1}), 1.0f);
+    EXPECT_FLOAT_EQ(gb({2}), 1.0f);
+}
+
+TEST(TensorGradTest, CpuMulBackward) {
+    using MyTensor::Tensor;
+    using MyTensor::DEVICE;
+
+    Tensor<float> a({3}, {2, 3, 4}, DEVICE::CPU, true);
+    Tensor<float> b({3}, {5, 6, 7}, DEVICE::CPU, true);
+
+    auto c = a * b;
+    c.backward();
+
+    auto ga = a.grad();
+    auto gb = b.grad();
+
+    EXPECT_FLOAT_EQ(ga({0}), 5.0f);
+    EXPECT_FLOAT_EQ(ga({1}), 6.0f);
+    EXPECT_FLOAT_EQ(ga({2}), 7.0f);
+
+    EXPECT_FLOAT_EQ(gb({0}), 2.0f);
+    EXPECT_FLOAT_EQ(gb({1}), 3.0f);
+    EXPECT_FLOAT_EQ(gb({2}), 4.0f);
+}
+
+TEST(TensorGradTest, CpuDivBackward) {
+    using MyTensor::Tensor;
+    using MyTensor::DEVICE;
+
+    Tensor<float> a({2}, {4, 6}, DEVICE::CPU, true);
+    Tensor<float> b({2}, {2, 3}, DEVICE::CPU, true);
+
+    auto c = a / b;
+    c.backward();
+
+    auto ga = a.grad();
+    auto gb = b.grad();
+
+    EXPECT_FLOAT_EQ(ga({0}), 0.5f);
+    EXPECT_FLOAT_EQ(ga({1}), 1.0f / 3.0f);
+
+    EXPECT_FLOAT_EQ(gb({0}), -4.0f / 4.0f);
+    EXPECT_FLOAT_EQ(gb({1}), -6.0f / 9.0f);
+}
+
+TEST(TensorGradTest, CpuChainBackward) {
+    using MyTensor::Tensor;
+    using MyTensor::DEVICE;
+
+    Tensor<float> a({1}, {2}, DEVICE::CPU, true);
+    Tensor<float> b({1}, {3}, DEVICE::CPU, true);
+
+    auto z = a * b + a;
+    z.backward();
+
+    auto ga = a.grad();
+    auto gb = b.grad();
+
+    EXPECT_FLOAT_EQ(ga({0}), 4.0f);
+    EXPECT_FLOAT_EQ(gb({0}), 2.0f);
+}
+
+TEST(TensorGradTest, GpuForwardCpuBackward) {
+    using MyTensor::Tensor;
+    using MyTensor::DEVICE;
+
+    Tensor<float> a({3}, {1, 2, 3}, DEVICE::GPU, true);
+    Tensor<float> b({3}, {4, 5, 6}, DEVICE::GPU, true);
+
+    auto c = a * b + b;
+    c.backward();
+
+    auto ga = a.grad();
+    auto gb = b.grad();
+
+    EXPECT_FLOAT_EQ(ga({0}), 4);
+    EXPECT_FLOAT_EQ(ga({1}), 5);
+    EXPECT_FLOAT_EQ(ga({2}), 6);
+
+    EXPECT_FLOAT_EQ(gb({0}), 2);
+    EXPECT_FLOAT_EQ(gb({1}), 3);
+    EXPECT_FLOAT_EQ(gb({2}), 4);
+}
+
+TEST(TensorGradTest, NoGradIfNotRequired) {
+    using MyTensor::Tensor;
+    using MyTensor::DEVICE;
+
+    Tensor<float> a({2}, {1, 2}, DEVICE::CPU, false);
+    Tensor<float> b({2}, {3, 4}, DEVICE::CPU, true);
+
+    auto c = a + b;
+    c.backward();
+
+    auto gb = b.grad();
+    EXPECT_FLOAT_EQ(gb({0}), 1.0f);
+    EXPECT_FLOAT_EQ(gb({1}), 1.0f);
+
+    auto ga = a.grad();
+
+    EXPECT_THROW({ga.get_shape();}, std::runtime_error);
+}
+
+TEST(TensorGradTest, ZeroGrad) {
+    using MyTensor::Tensor;
+    using MyTensor::DEVICE;
+
+    Tensor<float> a({1}, {5}, DEVICE::CPU, true);
+    auto b = a * a;
+    b.backward();
+
+    EXPECT_FLOAT_EQ(a.grad()({0}), 10.0f);
+
+    a.zero_grad();
+    EXPECT_FLOAT_EQ(a.grad()({0}), 0.0f);
+}
